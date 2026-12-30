@@ -1,0 +1,35 @@
+name: My PSP APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Source download aur extract
+        run: |
+          wget -q https://github.com/hrydgard/ppsspp/releases/download/v2.0.2/ppsspp-2.0.2.tar.xz
+          mkdir src
+          tar -xf ppsspp-2.0.2.tar.xz -C src
+
+      - name: Build APK
+        run: |
+          cd "$(dirname "$(find src -maxdepth 2 -name gradlew | head -n 1)")"
+          git init -q
+          git add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -qm source
+          git tag v2.0.2
+          chmod +x gradlew
+          ./gradlew assembleNormalOptimized --no-daemon
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: MyPSP-apk
+          path: "src/**/build/outputs/apk/**/*.apk"
+          if-no-files-found: error
